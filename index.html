@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Responsive CSS Units – Deep Dive Guide</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --accent:  #6c63ff;
+      --accent2: #ff6584;
+      --green:   #00e5a0;
+      --yellow:  #ffd166;
+      --purple:  #a78bfa;
+      --dark:    #0f0f1a;
+      --card:    #1a1a2e;
+      --card2:   #16213e;
+      --text:    #e0e0f0;
+      --muted:   #9090b0;
+      --radius:  14px;
+    }
+
+    html { font-size: 16px; scroll-behavior: smooth; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--dark);
+      color: var(--text);
+      line-height: 1.7;
+      padding: 1rem;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 0 1rem; }
+
+    /* HERO */
+    .hero {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      border: 1px solid #2a2a4a;
+      border-radius: var(--radius);
+      padding: 3rem 2rem;
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+    .hero .badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 0.3rem 1rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p { color: var(--muted); font-size: clamp(0.95rem, 2.5vw, 1.1rem); max-width: 640px; margin: 0 auto 1rem; }
+    .hero .version { font-size: 0.78rem; color: #555577; }
+
+    /* TOC */
+    .toc {
+      background: var(--card);
+      border: 1px solid #2a2a4a;
+      border-radius: var(--radius);
+      padding: 1.5rem 2rem;
+      margin-bottom: 2.5rem;
+    }
+    .toc h3 { color: var(--green); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; }
+    .toc ol { padding-left: 1.25rem; }
+    .toc li { margin-bottom: 0.35rem; }
+    .toc a { color: var(--accent); text-decoration: none; font-size: 0.92rem; }
+    .toc a:hover { color: var(--green); }
+
+    /* STEP CARD */
+    .step {
+      background: var(--card);
+      border: 1px solid #2a2a4a;
+      border-radius: var(--radius);
+      padding: 2rem 2rem 2rem;
+      margin-bottom: 2.5rem;
+      position: relative;
+    }
+    .step-number {
+      position: absolute;
+      top: -1px; left: -1px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      padding: 0.25rem 0.8rem;
+      border-radius: var(--radius) 0 var(--radius) 0;
+    }
+    .step h2 {
+      font-size: clamp(1.1rem, 3vw, 1.5rem);
+      font-weight: 700;
+      margin: 1.2rem 0 0.75rem;
+      color: #fff;
+    }
+    .step h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--yellow);
+      margin: 1.5rem 0 0.5rem;
+    }
+    .step p, .step li {
+      color: var(--muted);
+      font-size: clamp(0.88rem, 2vw, 1rem);
+    }
+    .step ul, .step ol { padding-left: 1.5rem; margin: 0.75rem 0; }
+    .step li { margin-bottom: 0.45rem; }
+    .step strong { color: #fff; }
+
+    /* CODE BLOCK */
+    .code-block {
+      background: #080814;
+      border: 1px solid #2a2a4a;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 1.25rem 1.5rem;
+      margin: 1rem 0;
+      overflow-x: auto;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: clamp(0.78rem, 2vw, 0.9rem);
+      line-height: 1.9;
+      white-space: pre;
+    }
+    .c-comment { color: #44446a; }
+    .c-prop    { color: #6c63ff; }
+    .c-val     { color: #00e5a0; }
+    .c-unit    { color: #ffd166; }
+    .c-sel     { color: #ff6584; }
+    .c-kw      { color: #a78bfa; }
+    .c-str     { color: #f97316; }
+
+    /* HIGHLIGHT BOXES */
+    .highlight {
+      border-radius: 10px;
+      padding: 0.9rem 1.2rem;
+      margin: 1rem 0;
+      font-size: clamp(0.84rem, 2vw, 0.97rem);
+    }
+    .highlight.rule  { background: #6c63ff15; border-left: 4px solid var(--accent); }
+    .highlight.warn  { background: #ff658415; border-left: 4px solid var(--accent2); }
+    .highlight.tip   { background: #00e5a015; border-left: 4px solid var(--green); }
+    .highlight.info  { background: #ffd16615; border-left: 4px solid var(--yellow); }
+    .highlight.good  { background: #00e5a015; border-left: 4px solid var(--green); }
+
+    /* TABLE */
+    .table-wrap { overflow-x: auto; margin: 1rem 0; border-radius: 8px; border: 1px solid #2a2a4a; }
+    table { width: 100%; border-collapse: collapse; font-size: clamp(0.78rem, 2vw, 0.93rem); }
+    thead tr { background: #0d0d1a; }
+    th { padding: 0.75rem 1rem; text-align: left; color: var(--accent); font-weight: 700; border-bottom: 2px solid #2a2a4a; white-space: nowrap; }
+    td { padding: 0.65rem 1rem; color: var(--muted); border-bottom: 1px solid #1e1e3a; vertical-align: top; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #1e1e3a55; }
+    .tag { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; }
+    .tag.good  { background: #00e5a033; color: var(--green); }
+    .tag.avoid { background: #ff658433; color: var(--accent2); }
+    .tag.ok    { background: #ffd16633; color: var(--yellow); }
+    .tag.best  { background: #6c63ff33; color: var(--accent); }
+
+    /* VISUAL DEMOS */
+    .demo-box {
+      background: var(--card2);
+      border: 1px dashed #3a3a5a;
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin: 1rem 0;
+    }
+    .demo-box h4 { color: var(--yellow); margin-bottom: 1rem; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 1px; }
+
+    /* pixel vs rem visual */
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media(max-width:500px){ .compare-grid{ grid-template-columns:1fr; } }
+    .compare-side { background: #0d0d1a; border-radius: 8px; padding: 1rem; }
+    .compare-side h5 { font-size: 0.78rem; margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
+    .compare-side.bad h5 { color: var(--accent2); }
+    .compare-side.good h5 { color: var(--green); }
+
+    /* font size bars */
+    .font-bar { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.6rem; }
+    .font-bar .label { font-size: 0.72rem; color: var(--muted); min-width: 80px; }
+    .font-bar .bar { background: #6c63ff33; border: 1px solid var(--accent); border-radius: 4px; display: flex; align-items: center; padding: 0 0.5rem; color: #fff; white-space: nowrap; }
+
+    /* width demo */
+    .width-stack { display: flex; flex-direction: column; gap: 0.5rem; }
+    .w-bar { height: 38px; border-radius: 6px; display: flex; align-items: center; padding: 0 0.75rem; font-size: 0.76rem; font-weight: 600; color: #fff; transition: width 0.3s; }
+    .w-300px { width: 300px;  background: #ff658440; border: 1px solid var(--accent2); max-width: 100%; }
+    .w-70pct { width: 70%;    background: #6c63ff40; border: 1px solid var(--accent); }
+    .w-50vw  { width: 50vw;   background: #ffd16640; border: 1px solid var(--yellow); max-width: 100%; }
+    .w-100   { width: 100%;   background: #00e5a040; border: 1px solid var(--green); }
+
+    /* box model visual */
+    .box-model-wrap { display: flex; justify-content: center; margin: 1rem 0; }
+    .bm-margin { background: #ffd16620; border: 2px dashed var(--yellow); border-radius: 8px; padding: 20px; }
+    .bm-border { background: #6c63ff20; border: 4px solid var(--accent); border-radius: 6px; padding: 16px; }
+    .bm-padding { background: #00e5a020; border: 2px dashed var(--green); border-radius: 4px; padding: 20px; }
+    .bm-content { background: #ff658440; border: 1px solid var(--accent2); border-radius: 4px; padding: 12px; text-align: center; font-size: 0.85rem; color: #fff; }
+    .bm-label { font-size: 0.68rem; color: var(--muted); }
+
+    /* clamp visualizer */
+    .clamp-visual { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.75rem 0; }
+    .clamp-row { display: flex; align-items: center; gap: 0.75rem; }
+    .clamp-label { font-size: 0.75rem; color: var(--muted); min-width: 90px; }
+    .clamp-val { font-size: 0.8rem; font-weight: 700; min-width: 60px; }
+    .clamp-bar-wrap { flex: 1; background: #1a1a2e; border-radius: 999px; height: 8px; }
+    .clamp-bar { height: 8px; border-radius: 999px; background: var(--accent); }
+
+    /* real-world examples */
+    .rw-example { background: #0d0d1a; border-radius: 10px; padding: 1.25rem; margin: 0.75rem 0; border: 1px solid #2a2a4a; }
+    .rw-example h5 { color: var(--purple); font-size: 0.82rem; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 1px; }
+
+    /* mistake cards */
+    .mistake-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin: 1rem 0; }
+    .mistake-card { border-radius: 10px; padding: 1rem; }
+    .mistake-card.bad { background: #ff658410; border: 1px solid #ff658440; }
+    .mistake-card.fix { background: #00e5a010; border: 1px solid #00e5a040; }
+    .mistake-card h5 { font-size: 0.78rem; font-weight: 700; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 1px; }
+    .mistake-card.bad h5 { color: var(--accent2); }
+    .mistake-card.fix h5 { color: var(--green); }
+    .mistake-card code { font-size: 0.82rem; color: var(--yellow); display: block; line-height: 1.8; font-family: 'Courier New', monospace; }
+
+    /* summary grid */
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .s-card { background: var(--card2); border: 1px solid #2a2a4a; border-radius: 10px; padding: 1.1rem; }
+    .s-card .unit { font-size: 1.6rem; font-weight: 800; color: var(--accent); margin-bottom: 0.4rem; }
+    .s-card p { font-size: 0.82rem; color: var(--muted); }
+
+    /* cheatsheet */
+    .cheat { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+    .cheat-item { background: #0d0d1a; border: 1px solid #2a2a4a; border-radius: 10px; padding: 1rem; }
+    .cheat-item h4 { color: var(--green); font-size: 0.82rem; margin-bottom: 0.5rem; }
+    .cheat-item code { color: var(--yellow); font-size: 0.8rem; display: block; line-height: 1.9; font-family: 'Courier New', monospace; }
+
+    /* analogy cards */
+    .analogy { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 1rem; margin: 1rem 0; }
+    .analogy-card { background: #0d0d1a; border: 1px solid #2a2a4a; border-radius: 10px; padding: 1rem; text-align: center; }
+    .analogy-card .emoji { font-size: 2rem; margin-bottom: 0.5rem; }
+    .analogy-card h5 { color: var(--accent); font-size: 0.9rem; margin-bottom: 0.35rem; }
+    .analogy-card p { font-size: 0.78rem; color: var(--muted); }
+
+    /* media query simulator */
+    .mq-sim { border-radius: 10px; border: 1px solid #2a2a4a; overflow: hidden; margin: 1rem 0; }
+    .mq-header { background: #0d0d1a; padding: 0.75rem 1rem; display: flex; gap: 1rem; align-items: center; }
+    .mq-header span { font-size: 0.75rem; color: var(--muted); }
+    .mq-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .mq-body { padding: 1rem; }
+    .mq-row { display: flex; align-items: stretch; gap: 0.5rem; margin-bottom: 0.5rem; }
+    .mq-screen { font-size: 0.72rem; color: var(--muted); min-width: 90px; display: flex; align-items: center; }
+    .mq-cols { flex: 1; display: flex; gap: 0.5rem; }
+    .mq-col { flex: 1; border-radius: 5px; padding: 0.5rem; font-size: 0.68rem; color: #fff; text-align: center; display: flex; align-items: center; justify-content: center; }
+
+    /* section divider */
+    .divider { text-align: center; color: #2a2a4a; margin: 1.5rem 0; font-size: 1.5rem; }
+
+    /* footer */
+    .footer { text-align: center; padding: 2rem 1rem; color: var(--muted); font-size: 0.85rem; border-top: 1px solid #2a2a4a; margin-top: 2rem; }
+    .footer span { color: var(--accent); font-weight: 700; }
+
+    /* inline code */
+    code { background: #0d0d1a; color: var(--yellow); padding: 0.1rem 0.4rem; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="badge">📐 Deep Dive — Beginner to Confident</div>
+    <h1>Responsive CSS Units &amp;<br>Sizing — Full Visual Guide</h1>
+    <p>Every unit explained with <strong style="color:#fff">real examples</strong>, <strong style="color:#fff">visual demos</strong>, <strong style="color:#fff">common mistakes</strong>, and <strong style="color:#fff">real-world patterns</strong> — nothing skipped, nothing confusing.</p>
+    <div class="version">Version 2.0 · Extended Edition</div>
+  </div>
+
+  <!-- TABLE OF CONTENTS -->
+  <div class="toc">
+    <h3>📋 What You'll Learn</h3>
+    <ol>
+      <li><a href="#s1">Why CSS units break your layout</a></li>
+      <li><a href="#s2">The Box Model — what every element really is</a></li>
+      <li><a href="#s3">box-sizing: border-box — the #1 fix</a></li>
+      <li><a href="#s4">px — when to use and when NOT to</a></li>
+      <li><a href="#s5">rem — the unit for fonts & spacing</a></li>
+      <li><a href="#s6">em — what it is & why it's tricky</a></li>
+      <li><a href="#s7">% — percentage for widths</a></li>
+      <li><a href="#s8">vw &amp; vh — viewport units</a></li>
+      <li><a href="#s9">clamp() — the responsive superpower</a></li>
+      <li><a href="#s10">min-width &amp; max-width patterns</a></li>
+      <li><a href="#s11">Media Queries — mobile-first</a></li>
+      <li><a href="#s12">Common beginner mistakes</a></li>
+      <li><a href="#s13">Complete starter kit + cheatsheet</a></li>
+    </ol>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       STEP 1 — WHY UNITS BREAK LAYOUTS
+  ════════════════════════════════════════════════════════════ -->
+  <div class="step" id="s1">
+    <div class="step-number">STEP 01</div>
+    <h2>🧠 Why CSS Units Break Your Layout</h2>
+
+    <p>Imagine you design your website on your laptop (1440px wide). It looks perfect. But then you open it on a phone (375px wide) — text overflows, buttons go off screen, and everything is tiny or broken.</p>
+
+    <p style="margin-top:0.75rem">This happens because you used <strong>fixed sizes</strong> that don't adapt. The fix is using <strong>relative units</strong> that scale with the screen.</p>
+
+    <div class="analogy">
+      <div class="analogy-card">
+        <div class="emoji">📏</div>
+        <h5>px = Ruler</h5>
+        <p>Always 30cm. Doesn't shrink if the table is small.</p>
+      </div>
+      <div class="analogy-card">
+        <div class="emoji">📐</div>
+        <h5>rem / % = Rubber Band</h5>
+        <p>Stretches and shrinks based on the available space.</p>
+      </div>
+      <div class="analogy-card">
+        <div class="emoji">🖥️</div>
+        <h5>vw / vh = Window</h5>
+        <p>Always exactly a fraction of the browser window size.</p>
+      </div>
+      <div class="analogy-card">
+        <div class="emoji">🎚️</div>
+        <h5>clamp() = Slider</h5>
+        <p>Has a min and max, scales smoothly in between.</p>
+      </div>
+    </div>
+
+    <div class="highlight rule">
+      <strong>📌 Core Concept:</strong> Every CSS value needs a unit. Choosing the <em>right</em> unit is what separates a broken layout from a perfectly responsive one.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       STEP 2 — THE BOX MODEL
+  ════════════════════════════════════════════════════════════ -->
+  <div class="step" id="s2">
+    <div class="step-number">STEP 02</div>
+    <h2>📦 The Box Model — What Every Element Really Is</h2>
+
+    <p>Before you understand units, you <strong>must</strong> understand the box model. Every single HTML element — a div, a button, a paragraph — is actually a rectangular box made of 4 layers:</p>
+
+    <div class="box-model-wrap">
+      <div class="bm-margin">
+        <div class="bm-label" style="color:var(--yellow);font-weight:700;font-size:0.75rem;margin-bottom:6px;">🟡 MARGIN — space outside the border</div>
+        <div class="bm-border">
+          <div class="bm-label" style="color:var(--accent);font-weight:700;font-size:0.75rem;margin-bottom:6px;">🟣 BORDER — the visible outline</div>
+          <div class="bm-padding">
+            <div class="bm-label" style="color:var(--green);font-weight:700;font-size:0.75rem;margin-bottom:6px;">🟢 PADDING — space inside border, outside content</div>
+            <div class="bm-content">
+              🔴 CONTENT<br><span style="font-size:0.72rem;color:var(--muted)">Your text / image lives here</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-block"><span class="c-sel">.box</span> {
+  <span class="c-comment">/* CONTENT — width & height control this */</span>
+  <span class="c-prop">width</span>: <span class="c-unit">200px</span>;
+  <span class="c-prop">height</span>: <span class="c-unit">100px</span>;
+
+  <span class="c-comment">/* PADDING — breathing room inside */</span>
+  <span class="c-prop">padding</span>: <span class="c-unit">20px</span>;            <span class="c-comment">/* all 4 sides */</span>
+  <span class="c-prop">padding</span>: <span class="c-unit">10px</span> <span class="c-unit">20px</span>;     <span class="c-comment">/* top/bottom  left/right */</span>
+  <span class="c-prop">padding-top</span>: <span class="c-unit">10px</span>;       <span class="c-comment">/* individual sides */</span>
+
+  <span class="c-comment">/* BORDER — the outline */</span>
+  <span class="c-prop">border</span>: <span class="c-unit">2px</span> <span class="c-val">solid</span> <span class="c-str">#6c63ff</span>;
+
+  <span class="c-comment">/* MARGIN — push other elements away */</span>
+  <span class="c-prop">margin</span>: <span class="c-unit">1rem</span>;
+  <span class="c-prop">margin</span>: <span class="c-unit">0</span> <span class="c-val">auto</span>;        <span class="c-comment">/* centers horizontally */</span>
+}</div>
+
+    <div class="highlight info">
+      <strong>📌 Remember the order:</strong> Margin → Border → Padding → Content (outside → inside). A helpful mnemonic: <strong>"My Big Paw Covers"</strong> (Margin, Border, Padding, Content).
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       STEP 3 — BOX SIZING
+  ════════════════════════════════════════════════════════════ -->
+  <div class="step" id="s3">
+    <div class="step-number">STEP 03</div>
+    <h2>🔧 <code>box-sizing: border-box</code> — The #1 Fix Everyone Needs</h2>
+
+    <p>By default, CSS uses <code>content-box</code> — meaning <code>width</code> only sets the <strong>content</strong> size. Padding and border are <em>added on top</em>. This makes sizing totally unpredictable.</p>
+
+    <div class="compare-grid">
+      <div class="compare-side bad">
+        <h5>❌ Default (content-box)</h5>
+        <div style="background:#ff658420;border:3px solid var(--accent2);padding:20px;border-radius:6px;text-align:center;">
+          <div style="background:#ff658460;border-radius:4px;padding:10px;font-size:0.78rem;">
+            content: 200px<br>
+            <span style="color:var(--muted);font-size:0.7rem">+ padding: 40px<br>+ border: 6px<br>= actual: 246px 😱</span>
+          </div>
+        </div>
+      </div>
+      <div class="compare-side good">
+        <h5>✅ border-box</h5>
+        <div style="background:#00e5a020;border:3px solid var(--green);padding:20px;border-radius:6px;text-align:center;">
+          <div style="background:#00e5a040;border-radius:4px;padding:10px;font-size:0.78rem;">
+            total: 200px ✅<br>
+            <span style="color:var(--muted);font-size:0.7rem">padding fits inside<br>border fits inside<br>= actual: 200px 🎉</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-block"><span class="c-comment">/* ════════════════════════════════════════
+   PASTE THIS AT THE TOP OF EVERY CSS FILE
+   This fixes the box model for ALL elements
+════════════════════════════════════════ */</span>
+<span class="c-sel">*, *::before, *::after</span> {
+  <span class="c-prop">box-sizing</span>: <span class="c-val">border-box</span>;
+}
+
+<span class="c-comment">/* Now this works exactly as you expect: */</span>
+<span class="c-sel">.box</span> {
+  <span class="c-prop">width</span>: <span class="c-unit">300px</span>;
+  <span class="c-prop">padding</span>: <span class="c-unit">20px</span>;
+  <span class="c-prop">border</span>: <span class="c-unit">2px</span> <span class="c-val">solid</span> <span class="c-str">#333</span>;
+  <span class="c-comment">/* Total width = 300px. Always. ✅ */</span>
+}</div>
+
+    <div class="highlight tip">
+      <strong>💡 Real-world scenario:</strong> You have a 3-column grid. Each column is <code>width: 33%</code> with <code>padding: 20px</code>. Without <code>border-box</code>, the columns overflow and break your layout. With it, they fit perfectly.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       STEP 4 — PX
+  ════════════════════════════════════════════════════════════ -->
+  <div class="step" id="s4">
+    <div class="step-number">STEP 04</div>
+    <h2>🔲 <code style="color:var(--yellow)">px</code> — Pixels: Absolute &amp; Fixed</h2>
+
+    <p><code>px</code> means pixels. It is an <strong>absolute</strong> unit — it never changes no matter what screen size, zoom level, or user setting is active. <code>1px = 1px</code>. Always.</p>
+
+    <h3>When px is CORRECT ✅</h3>
+    <div class="code-block"><span class="c-sel">.card</span> {
+  <span class="c-prop">border</span>: <span class="c-unit">1px</span> <span class="c-val">solid</span> <span class="c-str">#333</span>;        <span class="c-comment">✅ borders — always thin</span>
+  <span class="c-prop">border-radius</span>: <span class="c-unit">8px</span>;            <span class="c-comment">✅ corner rounding</span>
+  <span class="c-prop">box-shadow</span>: <span class="c-val">0</span> <span class="c-unit">4px</span> <span class="c-unit">20px</span> <span class="c-val">rgba(0,0,0,0.2)</span>; <span class="c-comment">✅ shadows</span>
+  <span class="c-prop">outline-offset</span>: <span class="c-unit">2px</span>;           <span class="c-comment">✅ outlines</span>
+}
+
+<span class="c-comment">/* ✅ Media queries use px (more on this later) */</span>
+<span class="c-kw">@media</span> (min-width: <span class="c-unit">768px</span>) { ... }
+
+<span class="c-comment">/* ✅ Fine for very small, decorative fixed sizes */</span>
+<span class="c-sel">.divider</span> { <span class="c-prop">height</span>: <span class="c-unit">2px</span>; }</div>
+
+    <h3>When px is WRONG ❌</h3>
+    <div class="code-block"><span class="c-comment">/* ❌ NEVER use px for font-size on html/body */</span>
+<span class="c-sel">html</span> { <span class="c-prop">font-size</span>: <span class="c-unit">16px</span>; } <span class="c-comment">← overrides user's browser zoom/accessibility settings</span>
+
+<span class="c-comment">/* ❌ NEVER use px for layout widths */</span>
+<span class="c-sel">.sidebar</span> { <span class="c-prop">width</span>: <span class="c-unit">300px</span>; } <span class="c-comment">← overflows on small phones</span>
+
+<span class="c-comment">/* ❌ NEVER use px for font sizes in components */</span>
+<span class="c-sel">h1</span> { <span class="c-prop">font-size</span>: <span class="c-unit">48px</span>; } <span class="c-comment">← too big on mobile, doesn't scale</span>
+<span class="c-sel">p</span>  { <span class="c-prop">font-size</span>: <span class="c-unit">16px</span>; } <span class="c-comment">← ignores browser text-size settings</span></div>
+
+    <div class="highlight warn">
+      <strong>⚠ Why px for fonts is bad:</strong> If a user has poor eyesight and sets their browser to large text (200%), <code>px</code> ignores that. <code>rem</code> respects it. Always use <code>rem</code> for text.
+    </div>
+
+    <div class="rw-example">
+      <h5>🌐 Real World: When border-radius goes wrong</h5>
+      <p style="font-size:0.88rem;color:var(--muted)">A <code>border-radius: 50%</code> makes circles. A <code>border-radius: 8px</code> makes subtle corners. Use <code>px</code> here because you always want exactly <code>8px</code> of rounding regardless of the element size.</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       STEP 5 — REM
+  ════════════════════════════════════════════════════════════ -->
+  <div class="step" id="s5">
+    <div class="step-number">STEP 05</div>
+    <h2>🌟 <code style="color:var(--accent)">rem</code> — Root EM: Your Main Unit for Fonts &amp; Spacing</h2>
+
+    <p><code>rem</code> stands for <strong>Root EM</strong>. It is always relative to the font size of the <code>html</code> element. By default, browsers set that to <strong>16px</strong>.</p>
+
+    <div class="demo-box">
+      <h4>How rem math works</h4>
+      <div class="font-bar"><div class="label">0.625rem</div><div class="bar" style="font-size:10px;height:28px;">10px text</div></div>
+      <div class="font-bar"><div class="label">0.75rem</div><div class="bar" style="font-size:12px;height:32px;">12px text</div></div>
+      <div class="font-bar"><div class="label">0.875rem</div><div class="bar" style="font-size:14px;height:36px;">14px text</div></div>
+      <div class="font-bar"><div class="label">1rem</div><div class="bar" style="font-size:16px;height:40px;">16px text</div></div>
+      <div class="font-bar"><div class="label">1.25rem</div><div class="bar" style="font-size:20px;height:48px;">20px text</div></div>
+      <div class="font-bar"><div class="label">1.5rem</div><div class="bar" style="font-size:24px;height:54px;">24px text</div></div>
+      <div class="font-bar"><div class="label">2rem</div><div class="bar" style="font-size:32px;height:64px;">32px text</div></div>
+      <div class="font-bar"><div class="label">3rem</div><div class="bar" style="font-size:48px;height:80px;">48px text</div></div>
+    </div>
+
+    <h3>The rem conversion formula</h3>
+    <div class="code-block"><span class="c-comment">/* Formula: desired px ÷ 16 = rem value */</span>
+
+<span class="c-comment">/* Examples: */</span>
+<span class="c-val">10px</span>  ÷ 16 = <span class="c-unit">0.625rem</span>
+<span class="c-val">12px</span>  ÷ 16 = <span class="c-unit">0.75rem</span>
+<span class="c-val">14px</span>  ÷ 16 = <span class="c-unit">0.875rem</span>
+<span class="c-val">16px</span>  ÷ 16 = <span class="c-unit">1rem</span>
+<span class="c-val">18px</span>  ÷ 16 = <span class="c-unit">1.125rem</span>
+<span class="c-val">20px</span>  ÷ 16 = <span class="c-unit">1.25rem</span>
+<span class="c-val">24px</span>  ÷ 16 = <span class="c-unit">1.5rem</span>
+<span class="c-val">32px</span>  ÷ 16 = <span class="c-unit">2rem</span>
+<span class="c-val">48px</span>  ÷ 16 = <span class="c-unit">3rem</span></div>
+
+    <h3>The 62.5% trick (optional but popular)</h3>
+    <div class="code-block"><span class="c-comment">/* Set html to 62.5% → 1rem now equals 10px */</span>
+<span class="c-comment">/* This makes the math WAY easier */</span>
+<span class="c-sel">html</span> { <span class="c-prop">font-size</span>: <span class="c-unit">62.5%</span>; }   <span class="c-comment">/* 62.5% of 16px = 10px */</span>
+
+<span class="c-comment">/* IMPORTANT: Reset body so text stays readable */</span>
+<span class="c-sel">body</span> { <span class="c-prop">font-size</span>: <span class="c-unit">1.6rem</span>; }   <span class="c-comment">/* = 16px again */</span>
+
+<span class="c-comment">/* Now: */</span>
+<span class="c-val">1.0rem</span> = <span class="c-unit">10px</span>
+<span class="c-val">1.4rem</span> = <span class="c-unit">14px</span>
+<span class="c-val">1.6rem</span> = <span class="c-unit">16px</span>
+<span class="c-val">2.4rem</span> = <span class="c-unit">24px</span>
+<span class="c-val">3.2rem</span> = <span class="c-unit">32px</span></div>
+
+    <h3>Use rem for spacing too — not just fonts!</h3>
+    <div class="code-block"><span class="c-comment">/* ✅ Correct — everything in rem */</span>
+<span class="c-sel">.card</span> {
+  <span class="c-prop">padding</span>: <span class="c-unit">1.5rem</span>;        <span class="c-comment">/* 24px inside space */</span>
+  <span class="c-prop">margin-bottom</span>: <span class="c-unit">2rem</span>;  <span class="c-comment">/* 32px below card */</span>
+  <span class="c-prop">gap</span>: <span class="c-unit">1rem</span>;            <span class="c-comment">/* 16px between flex/grid children */</span>
+  <span class="c-prop">border-radius</span>: <span class="c-unit">0.75rem</span>; <span class="c-comment">/* 12px rounding */</span>
+}
+
+<span class="c-comment">/* Consistent spacing scale */</span>
+<span class="c-val">space-xs</span>:  <span class="c-unit">0.25rem</span>   <span class="c-comment">/* 4px  */</span>
+<span class="c-val">space-sm</span>:  <span class="c-unit">0.5rem</span>    <span class="c-comment">/* 8px  */</span>
+<span class="c-val">space-md</span>:  <span class="c-unit">1rem</span>      <span class="c-comment">/* 16px */</span>
+<span class="c-val">space-lg</span>:  <span class="c-unit">1.5rem</span>    <span class="c-comment">/* 24px */</span>
+<span class="c-val">space-xl</span>:  <span class="c-unit">2rem</span>      <span class="c-comment">/* 32px */</span>
+<span class="c-val">space-2xl</span>: <span class="c-unit">3rem</span>      <span class="c-comment">/* 48px */</span></div>
+
+    <div class="highlight tip">
+      <strong>💡 Why rem for spacing?</strong> If a user zooms in, <code>rem</code>-based spacing scales with the text. Your layout stays proportional. <code>px</code>-based spacing stays fixed and things start to look squished.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       STEP 6 — EM
+  ════════════════════════════════════════════════════════════ -->
+  <div class="step" id="s6">
+    <div class="step-number">STEP 06</div>
+    <h2>🔠 <code style="color:var(--purple)">em</code> — Relative to Parent Font Size (Use Carefully!)</h2>
+
+    <p><code>em</code> is relative to the font size of the <strong>parent element</strong>, not the root. This sounds useful but causes a compounding problem called <strong>"em hell"</strong>.</p>
+
+    <div class="compare-grid">
+      <div class="compare-side bad">
+        <h5>❌ em compounding problem</h5>
+        <div class="code-block" style="font-size:0.75rem;padding:0.75rem;">.parent { font-size: 1.2em; }  /* 19.2px */
+.child  { font-size: 1.2em; }  /* 23px!  */
+.grandchild { font-size: 1.2em; } /* 27.6px! */
+<span style="color:var(--accent2)">/* Each level multiplies — gets out of control */</span></div>
+      </div>
+      <div class="compare-side good">
+        <h5>✅ rem stays consistent</h5>
+        <div class="code-block" style="font-size:0.75rem;padding:0.75rem;">.parent      { font-size: 1.2rem; } /* 19.2px */
+.child       { font-size: 1.2rem; } /* 19.2px */
+.grandchild  { font-size: 1.2rem; } /* 19.2px */
+<span style="color:var(--green)">/* Always relative to html root — predictable */</span></div>
+      </div>
+    </div>
+
+    <h3>When em IS useful</h3>
+    <div class="code-block"><span class="c-comment">/* ✅ em is great for component-level scaling */</span>
+<span class="c-comment">/* Example: a button that scales its padding with its text */</span>
+<span class="c-sel">.btn</span> {
+  <span class="c-prop">font-size</span>: <span class="c-unit">1rem</span>;      <span class="c-comment">/* set with rem */</span>
+  <span class="c-prop">padding</span>: <span class="c-unit">0.6em</span> <span class="c-unit">1.2em</span>; <span class="c-comment">/* em = relative to THIS element's font-size */</span>
+  <span class="c-comment">/* If font-size changes, padding automatically scales ✅ */</span>
+}
+
+<span class="c-sel">.btn-large</span> { <span class="c-prop">font-size</span>: <span class="c-unit">1.25rem</span>; } <span class="c-comment">/* padding auto-scales too! */</span>
+<span class="c-sel">.btn-small</span> { <span class="c-prop">font-size</span>: <span class="c-unit">0.875rem</span>;} <span class="c-comment">/* padding auto-scales too! */</span></div>
+
+    <div class="highlight rule">
+      <strong>📌 Rule of Thumb:</strong> For beginners, just use <code>rem</code> for everything. Learn <code>em</code> only when building reusable components like buttons or badges where inner spacing should scale with font size.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       STEP 7 — PERCENTAGE
+  ════════════════════════════════════════════════════════════ -->
+  <div class="step" id="s7">
+    <div class="step-number">STEP 07</div>
+    <h2>📊 <code style="color:var(--green)">%</code> — Percentage: Relative to Parent</h2>
+
+    <p><code>%</code> is always relative to the <strong>parent element's</strong> matching property. So <code>width: 50%</code> means "50% of my parent's width."</p>
+
+    <div class="demo-box">
+      <h4>Width demo — resize window to see them adapt!</h4>
+      <div class="width-stack">
+        <div class="w-bar w-300px">width: 300px — fixed, may overflow 📵</div>
+        <div class="w-bar w-70pct">width: 70% — 70% of parent ✅</div>
+        <div class="w-bar w-50vw">width: 50vw — 50% of viewport ✅</div>
+        <div class="w-bar w-100">width: 100% — full parent width ✅</div>
+      </div>
+    </div>
+
+    <div class="code-block"><span class="c-comment">/* % for widths — the bread and butter */</span>
+<span class="c-sel">.half</span>  { <span class="c-prop">width</span>: <span class="c-unit">50%</span>; }   <span class="c-comment">/* half of parent */</span>
+<span class="c-sel">.third</span> { <span class="c-prop">width</span>: <span class="c-unit">33.33%</span>; } <span class="c-comment">/* one third */</span>
+<span class="c-sel">.full</span>  { <span class="c-prop">width</span>: <span class="c-unit">100%</span>; }  <span class="c-comment">/* fills parent */</span>
+
+<span class="c-comment">/* ✅ Padding in % is based on WIDTH (even for top/bottom!) */</span>
+<span class="c-comment">/* Classic trick for aspect ratio (before aspect-ratio CSS property) */</span>
+<span class="c-sel">.video-wrapper</span> {
+  <span class="c-prop">position</span>: <span class="c-val">relative</span>;
+  <span class="c-prop">width</span>: <span class="c-unit">100%</span>;
+  <span class="c-prop">padding-top</span>: <span class="c-unit">56.25%</span>;  <span class="c-comment">/* 16:9 ratio (9/16 = 56.25%) */</span>
+}
+
+<span class="c-comment">/* ✅ Modern way — just use aspect-ratio */</span>
+<span class="c-sel">.video</span> {
+  <span class="c-prop">width</span>: <span class="c-unit">100%</span>;
+  <span class="c-prop">aspect-ratio</span>: <span class="c-val">16 / 9</span>;
+}</div>
+
+    <h3>Percentage for heights — be careful!</h3>
+    <div class="code-block"><span class="c-comment">/* ⚠ height: 50% only works if parent has a defined height */</span>
+<span class="c-sel">.parent</span> { <span class="c-prop">height</span>: <span class="c-unit">400px</span>; }
+<span class="c-sel">.child</span>  { <span class="c-prop">height</span>: <span class="c-unit">50%</span>; }  <span class="c-comment">/* ✅ works = 200px */</span>
+
+<span class="c-comment">/* ❌ This does NOT work — parent has no height */</span>
+<span class="c-sel">.parent</span> { } <span class="c-comment">/* no height set */</span>
+<span class="c-sel">.child</span>  { <span class="c-prop">height</span>: <span class="c-unit">50%</span>; } <span class="c-comment">/* 50% of nothing = 0 */</span>
+
+<span class="c-comment">/* ✅ Better approach for full-height sections */</span>
+<span class="c-sel">.section</span> { <span class="c-prop">min-height</span>: <span class="c-unit">100vh</span>; }  <span class="c-comment">/* use viewport units instead */</span></div>
+
+    <div class="highlight warn">
+      <strong>⚠ Never use % for font-size.</strong> It inherits from parent font-size and compounds like <code>em</code>. Always use <code>rem</code> for text.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       STEP 8 — VW / VH
+  ════════════════════════════════════════════════════════════ -->
+  <div class="step" id="s8">
+    <div class="step-number">STEP 08</div>
+    <h2>🖥️ <code style="color:var(--accent2)">vw</code> &amp; <code style="color:var(--accent2)">vh</code> — Viewport Units</h2>
+
+    <p>The <strong>viewport</strong> is the visible area of the browser window. <code>vw</code> and <code>vh</code> are percentages of it:</p>
+    <ul>
+      <li><code>1vw</code> = 1% of viewport <strong>width</strong></li>
+      <li><code>1vh</code> = 1% of viewport <strong>height</strong></li>
+      <li><code>100vw</code> = full browser width</li>
+      <li><code>100vh</code> = full browser height</li>
+    </ul>
+
+    <div class="code-block"><span class="c-comment">/* ✅ Full-page hero section */</span>
+<span class="c-sel">.hero</span> {
+  <span class="c-prop">width</span>: <span class="c-unit">100vw</span>;
+  <span class="c-prop">min-height</span>: <span class="c-unit">100vh</span>;
+  <span class="c-prop">display</span>: <span class="c-val">flex</span>;
+  <span class="c-prop">align-items</span>: <span class="c-val">center</span>;
+  <span class="c-prop">justify-content</span>: <span class="c-val">center</span>;
+}
+
+<span class="c-comment">/* ✅ Make a sidebar full height */</span>
+<span class="c-sel">.sidebar</span> { <span class="c-prop">height</span>: <span class="c-unit">100vh</span>; }
+
+<span class="c-comment">/* ✅ Fluid font size using vw (careful — too extreme alone) */</span>
+<span class="c-sel">h1</span> { <span class="c-prop">font-size</span>: <span class="c-unit">5vw</span>; }
+<span class="c-comment">/* On 1200px screen → 60px. On 375px phone → 18.75px ✅ */</span>
+<span class="c-comment">/* But on 200px screen → 10px. Too small! Use clamp() instead */</span></div>
+
+    <h3>Modern alternative: svh, dvh, lvh</h3>
+    <div class="code-block"><span class="c-comment">/* On mobile, 100vh includes the address bar (browser chrome)
+   causing a scrollbar. New units fix this: */</span>
+
+<span class="c-val">svh</span> = <span class="c-comment">Small Viewport Height — excludes browser chrome (safest for mobile)</span>
+<span class="c-val">dvh</span> = <span class="c-comment">Dynamic Viewport Height — updates as browser chrome appears/hides</span>
+<span class="c-val">lvh</span> = <span class="c-comment">Large Viewport Height — full height including chrome</span>
+
+<span class="c-comment">/* ✅ Best practice for full-screen mobile sections */</span>
+<span class="c-sel">.hero</span> {
+  <span class="c-prop">min-height</span>: <span class="c-unit">100vh</span>;     <span class="c-comment">/* fallback for old browsers */</span>
+  <span class="c-prop">min-height</span>: <span class="c-unit">100svh</span>;   <span class="c-comment">/* modern browsers ✅ */</span>
+}</div>
+
+    <div class="highlight info">
+      <strong>📌 Note:</strong> <code>100vw</code> includes the scrollbar width. If you apply it to an element inside the page, it can cause horizontal overflow. Use it mainly on the outermost elements.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       STEP 9 — CLAMP
+  ════════════════════════════════════════════════════════════ -->
+  <div class="step" id="s9">
+    <div class="step-number">STEP 09</div>
+    <h2>⭐ <code style="color:var(--purple)">clamp()</code> — The Responsive Superpower</h2>
+
+    <p><code>clamp(minimum, preferred, maximum)</code> automatically chooses the right value. The preferred value scales (usually using <code>vw</code>), but it's clamped so it never goes below min or above max.</p>
+
+    <div class="code-block"><span class="c-comment">/* Anatomy of clamp() */</span>
+<span class="c-sel">h1</span> {
+  <span class="c-prop">font-size</span>: <span class="c-kw">clamp</span>(
+    <span class="c-unit">1.5rem</span>,    <span class="c-comment">/* ← MINIMUM: never smaller than this */</span>
+    <span class="c-unit">5vw</span>,       <span class="c-comment">/* ← PREFERRED: scales with viewport */</span>
+    <span class="c-unit">3.5rem</span>     <span class="c-comment">/* ← MAXIMUM: never bigger than this */</span>
+  );
+}</div>
+
+    <div class="demo-box">
+      <h4>clamp(1.5rem, 5vw, 3.5rem) — how it behaves on different screens</h4>
+      <div class="clamp-visual">
+        <div class="clamp-row">
+          <div class="clamp-label">📱 320px phone</div>
+          <div class="clamp-bar-wrap"><div class="clamp-bar" style="width:25%;background:var(--accent2)"></div></div>
+          <div class="clamp-val" style="color:var(--accent2)">1.5rem (min)</div>
+        </div>
+        <div class="clamp-row">
+          <div class="clamp-label">📱 480px phone</div>
+          <div class="clamp-bar-wrap"><div class="clamp-bar" style="width:40%"></div></div>
+          <div class="clamp-val">1.5rem</div>
+        </div>
+        <div class="clamp-row">
+          <div class="clamp-label">📟 600px tablet</div>
+          <div class="clamp-bar-wrap"><div class="clamp-bar" style="width:50%"></div></div>
+          <div class="clamp-val">1.875rem</div>
+        </div>
+        <div class="clamp-row">
+          <div class="clamp-label">💻 900px laptop</div>
+          <div class="clamp-bar-wrap"><div class="clamp-bar" style="width:70%"></div></div>
+          <div class="clamp-val">2.8rem</div>
+        </div>
+        <div class="clamp-row">
+          <div class="clamp-label">🖥️ 1200px desktop</div>
+          <div class="clamp-bar-wrap"><div class="clamp-bar" style="width:90%"></div></div>
+          <div class="clamp-val">3.5rem</div>
+        </div>
+        <div class="clamp-row">
+          <div class="clamp-label">📺 1800px wide</div>
+          <div class="clamp-bar-wrap"><div class="clamp-bar" style="width:100%;background:var(--green)"></div></div>
+          <div class="clamp-val" style="color:var(--green)">3.5rem (max)</div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Proven clamp() values for your typography</h3>
+    <div class="code-block"><span class="c-comment">/* Copy-paste ready — works perfectly on all screens */</span>
+
+<span class="c-sel">h1</span> { <span class="c-prop">font-size</span>: <span class="c-kw">clamp</span>(<span class="c-unit">1.8rem</span>,  <span class="c-unit">5vw</span>,   <span class="c-unit">3.5rem</span>);  }
+<span class="c-sel">h2</span> { <span class="c-prop">font-size</span>: <span class="c-kw">clamp</span>(<span class="c-unit">1.4rem</span>,  <span class="c-unit">3.5vw</span>, <span class="c-unit">2.5rem</span>);  }
+<span class="c-sel">h3</span> { <span class="c-prop">font-size</span>: <span class="c-kw">clamp</span>(<span class="c-unit">1.15rem</span>, <span class="c-unit">2.5vw</span>, <span class="c-unit">1.75rem</span>); }
+<span class="c-sel">h4</span> { <span class="c-prop">font-size</span>: <span class="c-kw">clamp</span>(<span class="c-unit">1rem</span>,    <span class="c-unit">2vw</span>,   <span class="c-unit">1.25rem</span>); }
+<span class="c-sel">p</span>  { <span class="c-prop">font-size</span>: <span class="c-kw">clamp</span>(<span class="c-unit">0.9rem</span>,  <span class="c-unit">1.8vw</span>, <span class="c-unit">1.1rem</span>);  }
+<span class="c-sel">small</span> { <span class="c-prop">font-size</span>: <span class="c-kw">clamp</span>(<span class="c-unit">0.75rem</span>, <span class="c-unit">1.5vw</span>, <span class="c-unit">0.9rem</span>); }
+
+<span class="c-comment">/* Also use clamp for padding */</span>
+<span class="c-sel">.section</span> {
+  <span class="c-prop">padding</span>: <span class="c-kw">clamp</span>(<span class="c-unit">2rem</span>, <span class="c-unit">8vw</span>, <span class="c-unit">6rem</span>); <span class="c-comment">/* breathes on big screens */</span>
+}
+<span class="c-sel">.container</span> {
+  <span class="c-prop">padding-inline</span>: <span class="c-kw">clamp</span>(<span class="c-unit">1rem</span>, <span class="c-unit">5vw</span>, <span class="c-unit">3rem</span>);
+}</div>
+
+    <div class="highlight tip">
+      <strong>💡 clamp() replaces media queries for fonts.</strong> Instead of writing 3 different <code>@media</code> rules for your heading size, one <code>clamp()</code> does it all automatically.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       STEP 10 — MAX-WIDTH / MIN-WIDTH PATTERNS
+  ════════════════════════════════════════════════════════════ -->
+  <div class="step" id="s10">
+    <div class="step-number">STEP 10</div>
+    <h2>📐 <code style="color:var(--green)">max-width</code> &amp; <code style="color:var(--green)">min-width</code> — The Layout Patterns</h2>
+
+    <p>These two properties are essential for responsive layout. They work with any unit and give you a flexible safety net.</p>
+
+    <h3>The Universal Container Pattern</h3>
+    <div class="code-block"><span class="c-comment">/* Every website needs this. Memorize it. */</span>
+<span class="c-sel">.container</span> {
+  <span class="c-prop">width</span>: <span class="c-unit">100%</span>;         <span class="c-comment">/* fills available space */</span>
+  <span class="c-prop">max-width</span>: <span class="c-unit">1200px</span>;  <span class="c-comment">/* never wider than 1200px */</span>
+  <span class="c-prop">margin</span>: <span class="c-unit">0</span> <span class="c-val">auto</span>;     <span class="c-comment">/* center it */</span>
+  <span class="c-prop">padding</span>: <span class="c-unit">0 1.5rem</span>;  <span class="c-comment">/* breathing room on sides */</span>
+}
+
+<span class="c-comment">/* How it behaves: */</span>
+<span class="c-comment">/* 📱 375px phone   → width: 375px  (100% of small screen) */</span>
+<span class="c-comment">/* 💻 1024px laptop → width: 1024px (100% of medium screen) */</span>
+<span class="c-comment">/* 🖥️ 1440px screen → width: 1200px (maxed out, centered) */</span>
+<span class="c-comment">/* 📺 2560px screen → width: 1200px (still 1200px, centered) */</span></div>
+
+    <h3>max-width for readable text</h3>
+    <div class="code-block"><span class="c-comment">/* Long paragraphs are hard to read when too wide */</span>
+<span class="c-comment">/* Ideal line length: 60-75 characters = ~65ch */</span>
+<span class="c-sel">.prose</span> {
+  <span class="c-prop">max-width</span>: <span class="c-unit">65ch</span>;   <span class="c-comment">/* ch = width of "0" character */</span>
+}
+
+<span class="c-comment">/* Different container sizes for different sections */</span>
+<span class="c-sel">.container-narrow</span> { <span class="c-prop">max-width</span>: <span class="c-unit">640px</span>; }   <span class="c-comment">/* blog posts, forms */</span>
+<span class="c-sel">.container-normal</span> { <span class="c-prop">max-width</span>: <span class="c-unit">1024px</span>; }  <span class="c-comment">/* most pages */</span>
+<span class="c-sel">.container-wide</span>   { <span class="c-prop">max-width</span>: <span class="c-unit">1400px</span>; }  <span class="c-comment">/* dashboards */</span>
+<span class="c-sel">.container-full</span>   { <span class="c-prop">max-width</span>: <span class="c-unit">100%</span>; }   <span class="c-comment">/* edge-to-edge */</span></div>
+
+    <h3>min-width — prevents elements from getting too small</h3>
+    <div class="code-block"><span class="c-sel">.btn</span> {
+  <span class="c-prop">min-width</span>: <span class="c-unit">120px</span>;   <span class="c-comment">/* button never gets tiny */</span>
+  <span class="c-prop">padding</span>: <span class="c-unit">0.6rem</span> <span class="c-unit">1.2rem</span>;
+}
+
+<span class="c-sel">.avatar</span> {
+  <span class="c-prop">width</span>: <span class="c-unit">4rem</span>;
+  <span class="c-prop">min-width</span>: <span class="c-unit">4rem</span>;   <span class="c-comment">/* prevents shrinking in flex containers */</span>
+}</div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       STEP 11 — MEDIA QUERIES
+  ════════════════════════════════════════════════════════════ -->
+  <div class="step" id="s11">
+    <div class="step-number">STEP 11</div>
+    <h2>📱 Media Queries — Target Screen Sizes Like a Pro</h2>
+
+    <p>Media queries let you apply CSS <strong>only</strong> when the screen matches a condition. The most important condition is screen width. Always write <strong>mobile-first</strong>.</p>
+
+    <h3>Mobile-First vs Desktop-First — The Key Difference</h3>
+    <div class="compare-grid">
+      <div class="compare-side bad">
+        <h5>❌ Desktop-First (Old Way)</h5>
+        <div class="code-block" style="font-size:0.75rem;padding:0.75rem;border-left-color:var(--accent2)"><span class="c-comment">/* Base = desktop */</span>
+<span class="c-sel">.grid</span> { grid-template-columns: repeat(3, 1fr); }
+
+<span class="c-comment">/* Override for mobile */</span>
+<span class="c-kw">@media</span> (max-width: <span class="c-unit">768px</span>) {
+  <span class="c-sel">.grid</span> { grid-template-columns: 1fr; }
+}
+<span class="c-comment">/* Harder to maintain ❌ */</span></div>
+      </div>
+      <div class="compare-side good">
+        <h5>✅ Mobile-First (Modern Way)</h5>
+        <div class="code-block" style="font-size:0.75rem;padding:0.75rem;border-left-color:var(--green)"><span class="c-comment">/* Base = mobile */</span>
+<span class="c-sel">.grid</span> { grid-template-columns: 1fr; }
+
+<span class="c-comment">/* Enhance for larger screens */</span>
+<span class="c-kw">@media</span> (min-width: <span class="c-unit">768px</span>) {
+  <span class="c-sel">.grid</span> { grid-template-columns: repeat(3, 1fr); }
+}
+<span class="c-comment">/* Clean & progressive ✅ */</span></div>
+      </div>
+    </div>
+
+    <h3>Visual: How layout changes across screens</h3>
+    <div class="mq-sim">
+      <div class="mq-header">
+        <div class="mq-dot" style="background:#ff5f57"></div>
+        <div class="mq-dot" style="background:#ffbd2e"></div>
+        <div class="mq-dot" style="background:#27c93f"></div>
+        <span>Responsive grid layout</span>
+      </div>
+      <div class="mq-body">
+        <div class="mq-row">
+          <div class="mq-screen">📱 &lt;600px</div>
+          <div class="mq-cols">
+            <div class="mq-col" style="background:#6c63ff30;border:1px solid #6c63ff50">1 column</div>
+          </div>
+        </div>
+        <div class="mq-row">
+          <div class="mq-screen">📟 600–900px</div>
+          <div class="mq-cols">
+            <div class="mq-col" style="background:#00e5a030;border:1px solid #00e5a050">Col 1</div>
+            <div class="mq-col" style="background:#00e5a030;border:1px solid #00e5a050">Col 2</div>
+          </div>
+        </div>
+        <div class="mq-row">
+          <div class="mq-screen">💻 900–1200px</div>
+          <div class="mq-cols">
+            <div class="mq-col" style="background:#ffd16630;border:1px solid #ffd16650">Col 1</div>
+            <div class="mq-col" style="background:#ffd16630;border:1px solid #ffd16650">Col 2</div>
+            <div class="mq-col" style="background:#ffd16630;border:1px solid #ffd16650">Col 3</div>
+          </div>
+        </div>
+        <div class="mq-row">
+          <div class="mq-screen">🖥️ 1200px+</div>
+          <div class="mq-cols">
+            <div class="mq-col" style="background:#ff658430;border:1px solid #ff658450">1</div>
+            <div class="mq-col" style="background:#ff658430;border:1px solid #ff658450">2</div>
+            <div class="mq-col" style="background:#ff658430;border:1px solid #ff658450">3</div>
+            <div class="mq-col" style="background:#ff658430;border:1px solid #ff658450">4</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-block"><span class="c-comment">/* The full mobile-first pattern — use this every time */</span>
+
+<span class="c-comment">/* ─── BASE: Mobile (no query needed!) ─── */</span>
+<span class="c-sel">.card-grid</span> {
+  <span class="c-prop">display</span>: <span class="c-val">grid</span>;
+  <span class="c-prop">grid-template-columns</span>: <span class="c-unit">1fr</span>;
+  <span class="c-prop">gap</span>: <span class="c-unit">1rem</span>;
+}
+
+<span class="c-comment">/* ─── 600px: 2 columns ─── */</span>
+<span class="c-kw">@media</span> (min-width: <span class="c-unit">600px</span>) {
+  <span class="c-sel">.card-grid</span> { <span class="c-prop">grid-template-columns</span>: <span class="c-val">repeat</span>(2, 1fr); }
+}
+
+<span class="c-comment">/* ─── 900px: 3 columns ─── */</span>
+<span class="c-kw">@media</span> (min-width: <span class="c-unit">900px</span>) {
+  <span class="c-sel">.card-grid</span> { <span class="c-prop">grid-template-columns</span>: <span class="c-val">repeat</span>(3, 1fr); }
+}
+
+<span class="c-comment">/* ─── 1200px: 4 columns ─── */</span>
+<span class="c-kw">@media</span> (min-width: <span class="c-unit">1200px</span>) {
+  <span class="c-sel">.card-grid</span> { <span class="c-prop">grid-template-columns</span>: <span class="c-val">repeat</span>(4, 1fr); }
+}</div>
+
+    <h3>Other useful media queries</h3>
+    <div class="code-block"><span class="c-comment">/* Hide on mobile, show on desktop */</span>
+<span class="c-sel">.desktop-only</span> { <span class="c-prop">display</span>: <span class="c-val">none</span>; }
+<span class="c-kw">@media</span> (min-width: <span class="c-unit">768px</span>) {
+  <span class="c-sel">.desktop-only</span> { <span class="c-prop">display</span>: <span class="c-val">block</span>; }
+}
+
+<span class="c-comment">/* Detect touch devices */</span>
+<span class="c-kw">@media</span> (hover: none) {
+  <span class="c-sel">.btn:hover</span> { <span class="c-comment">/* no hover effects on touch */</span> }
+}
+
+<span class="c-comment">/* Dark mode */</span>
+<span class="c-kw">@media</span> (prefers-color-scheme: dark) {
+  <span class="c-sel">body</span> { <span class="c-prop">background</span>: <span class="c-str">#000</span>; <span class="c-prop">color</span>: <span class="c-str">#fff</span>; }
+}
+
+<span class="c-comment">/* Reduced motion (accessibility) */</span>
+<span class="c-kw">@media</span> (prefers-reduced-motion: reduce) {
+  <span class="c-sel">*</span> { <span class="c-prop">animation</span>: <span class="c-val">none</span> !important; }
+}</div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       STEP 12 — COMMON MISTAKES
+  ════════════════════════════════════════════════════════════ -->
+  <div class="step" id="s12">
+    <div class="step-number">STEP 12</div>
+    <h2>🚫 Common Beginner Mistakes &amp; How to Fix Them</h2>
+
+    <div class="mistake-grid">
+      <div class="mistake-card bad">
+        <h5>❌ Mistake 1</h5>
+        <code>html { font-size: 16px; }</code>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem">Overrides browser accessibility settings.</p>
+      </div>
+      <div class="mistake-card fix">
+        <h5>✅ Fix</h5>
+        <code>html { font-size: 100%; }</code>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem">Respects user's browser font preference.</p>
+      </div>
+
+      <div class="mistake-card bad">
+        <h5>❌ Mistake 2</h5>
+        <code>.box { width: 500px; }</code>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem">Overflows on mobile phones.</p>
+      </div>
+      <div class="mistake-card fix">
+        <h5>✅ Fix</h5>
+        <code>.box { width: 100%; max-width: 500px; }</code>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem">Flexible and never overflows.</p>
+      </div>
+
+      <div class="mistake-card bad">
+        <h5>❌ Mistake 3</h5>
+        <code>h1 { font-size: 48px; }</code>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem">Too big on mobile, doesn't scale.</p>
+      </div>
+      <div class="mistake-card fix">
+        <h5>✅ Fix</h5>
+        <code>h1 { font-size: clamp(1.8rem, 5vw, 3rem); }</code>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem">Scales smoothly on all screens.</p>
+      </div>
+
+      <div class="mistake-card bad">
+        <h5>❌ Mistake 4</h5>
+        <code>img { width: 600px; }</code>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem">Images overflow their container on mobile.</p>
+      </div>
+      <div class="mistake-card fix">
+        <h5>✅ Fix</h5>
+        <code>img { max-width: 100%; height: auto; }</code>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem">Image scales within container naturally.</p>
+      </div>
+
+      <div class="mistake-card bad">
+        <h5>❌ Mistake 5</h5>
+        <code>/* No box-sizing reset */</code>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem">Padding adds to width — layout breaks.</p>
+      </div>
+      <div class="mistake-card fix">
+        <h5>✅ Fix</h5>
+        <code>*, *::before, *::after { box-sizing: border-box; }</code>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem">Width always includes padding &amp; border.</p>
+      </div>
+
+      <div class="mistake-card bad">
+        <h5>❌ Mistake 6</h5>
+        <code>.hero { height: 100vh; } /* on mobile */</code>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem">Browser chrome (address bar) cuts it off.</p>
+      </div>
+      <div class="mistake-card fix">
+        <h5>✅ Fix</h5>
+        <code>.hero { min-height: 100vh; min-height: 100svh; }</code>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0.5rem">Uses safe viewport height on mobile.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       STEP 13 — COMPLETE STARTER KIT
+  ════════════════════════════════════════════════════════════ -->
+  <div class="step" id="s13">
+    <div class="step-number">STEP 13</div>
+    <h2>🚀 Complete Responsive CSS Starter Kit</h2>
+    <p>Copy this <strong>entire block</strong> into the top of every CSS file you create. It sets up everything perfectly from day one.</p>
+
+    <div class="code-block"><span class="c-comment">/* ════════════════════════════════════════════════
+   RESPONSIVE CSS STARTER KIT
+   by Arena.ai — Copy into every project
+════════════════════════════════════════════════ */</span>
+
+<span class="c-comment">/* 1. Fix box model for ALL elements */</span>
+<span class="c-sel">*, *::before, *::after</span> {
+  <span class="c-prop">box-sizing</span>: <span class="c-val">border-box</span>;
+  <span class="c-prop">margin</span>: <span class="c-unit">0</span>;
+  <span class="c-prop">padding</span>: <span class="c-unit">0</span>;
+}
+
+<span class="c-comment">/* 2. Root font — respect browser defaults */</span>
+<span class="c-sel">html</span> {
+  <span class="c-prop">font-size</span>: <span class="c-unit">100%</span>;
+  <span class="c-prop">scroll-behavior</span>: <span class="c-val">smooth</span>;
+}
+
+<span class="c-comment">/* 3. Body baseline */</span>
+<span class="c-sel">body</span> {
+  <span class="c-prop">font-family</span>: <span class="c-val">system-ui, -apple-system, sans-serif</span>;
+  <span class="c-prop">font-size</span>: <span class="c-unit">1rem</span>;
+  <span class="c-prop">line-height</span>: <span class="c-unit">1.6</span>;
+  <span class="c-prop">color</span>: <span class="c-str">#333</span>;
+}
+
+<span class="c-comment">/* 4. Images & media always fit their container */</span>
+<span class="c-sel">img, video, svg</span> {
+  <span class="c-prop">max-width</span>: <span class="c-unit">100%</span>;
+  <span class="c-prop">height</span>: <span class="c-val">auto</span>;
+  <span class="c-prop">display</span>: <span class="c-val">block</span>;
+}
+
+<span class="c-comment">/* 5. Links inherit color */</span>
+<span class="c-sel">a</span> { <span class="c-prop">color</span>: <span class="c-val">inherit</span>; }
+
+<span class="c-comment">/* 6. Centered container pattern */</span>
+<span class="c-sel">.container</span> {
+  <span class="c-prop">width</span>: <span class="c-unit">100%</span>;
+  <span class="c-prop">max-width</span>: <span class="c-unit">1200px</span>;
+  <span class="c-prop">margin</span>: <span class="c-unit">0</span> <span class="c-val">auto</span>;
+  <span class="c-prop">padding-inline</span>: <span class="c-kw">clamp</span>(<span class="c-unit">1rem</span>, <span class="c-unit">5vw</span>, <span class="c-unit">2rem</span>);
+}
+
+<span class="c-comment">/* 7. Fluid typography — ALL headings */</span>
+<span class="c-sel">h1</span> { <span class="c-prop">font-size</span>: <span class="c-kw">clamp</span>(<span class="c-unit">1.8rem</span>,  <span class="c-unit">5vw</span>,   <span class="c-unit">3.5rem</span>);  <span class="c-prop">line-height</span>: <span class="c-unit">1.2</span>; }
+<span class="c-sel">h2</span> { <span class="c-prop">font-size</span>: <span class="c-kw">clamp</span>(<span class="c-unit">1.4rem</span>,  <span class="c-unit">3.5vw</span>, <span class="c-unit">2.5rem</span>);  <span class="c-prop">line-height</span>: <span class="c-unit">1.3</span>; }
+<span class="c-sel">h3</span> { <span class="c-prop">font-size</span>: <span class="c-kw">clamp</span>(<span class="c-unit">1.15rem</span>, <span class="c-unit">2.5vw</span>, <span class="c-unit">1.75rem</span>); <span class="c-prop">line-height</span>: <span class="c-unit">1.4</span>; }
+<span class="c-sel">h4</span> { <span class="c-prop">font-size</span>: <span class="c-kw">clamp</span>(<span class="c-unit">1rem</span>,    <span class="c-unit">2vw</span>,   <span class="c-unit">1.25rem</span>); }
+<span class="c-sel">p</span>  { <span class="c-prop">font-size</span>: <span class="c-kw">clamp</span>(<span class="c-unit">0.9rem</span>,  <span class="c-unit">1.8vw</span>, <span class="c-unit">1.05rem</span>); <span class="c-prop">max-width</span>: <span class="c-unit">65ch</span>; }
+
+<span class="c-comment">/* 8. Common spacing scale (use with padding/margin/gap) */</span>
+<span class="c-sel">:root</span> {
+  <span class="c-prop">--space-xs</span>:  <span class="c-unit">0.25rem</span>;  <span class="c-comment">/*  4px */</span>
+  <span class="c-prop">--space-sm</span>:  <span class="c-unit">0.5rem</span>;   <span class="c-comment">/*  8px */</span>
+  <span class="c-prop">--space-md</span>:  <span class="c-unit">1rem</span>;     <span class="c-comment">/* 16px */</span>
+  <span class="c-prop">--space-lg</span>:  <span class="c-unit">1.5rem</span>;   <span class="c-comment">/* 24px */</span>
+  <span class="c-prop">--space-xl</span>:  <span class="c-unit">2rem</span>;     <span class="c-comment">/* 32px */</span>
+  <span class="c-prop">--space-2xl</span>: <span class="c-unit">3rem</span>;     <span class="c-comment">/* 48px */</span>
+  <span class="c-prop">--space-3xl</span>: <span class="c-unit">5rem</span>;     <span class="c-comment">/* 80px */</span>
+}
+
+<span class="c-comment">/* 9. Breakpoints (use with min-width, mobile-first) */</span>
+<span class="c-comment">/* sm: 480px | md: 768px | lg: 1024px | xl: 1280px */</span></div>
+  </div>
+
+  <!-- CHEATSHEET -->
+  <div class="step">
+    <div class="step-number">CHEAT</div>
+    <h2>⚡ Quick Reference Cheatsheet</h2>
+    <div class="cheat">
+      <div class="cheat-item">
+        <h4>🔤 Font Sizes (clamp)</h4>
+        <code>
+          h1: clamp(1.8rem, 5vw, 3.5rem)<br>
+          h2: clamp(1.4rem, 3.5vw, 2.5rem)<br>
+          h3: clamp(1.15rem, 2.5vw, 1.75rem)<br>
+          h4: clamp(1rem, 2vw, 1.25rem)<br>
+          p:  clamp(0.9rem, 1.8vw, 1.05rem)<br>
+          small: 0.875rem
+        </code>
+      </div>
+      <div class="cheat-item">
+        <h4>📐 Spacing Scale (rem)</h4>
+        <code>
+          xs:  0.25rem  (4px)<br>
+          sm:  0.5rem   (8px)<br>
+          md:  1rem    (16px)<br>
+          lg:  1.5rem  (24px)<br>
+          xl:  2rem    (32px)<br>
+          2xl: 3rem    (48px)<br>
+          3xl: 5rem    (80px)
+        </code>
+      </div>
+      <div class="cheat-item">
+        <h4>📱 Breakpoints (px)</h4>
+        <code>
+          xs:  480px  (large phone)<br>
+          sm:  600px  (small tablet)<br>
+          md:  768px  (tablet/iPad)<br>
+          lg:  1024px (laptop)<br>
+          xl:  1200px (desktop)<br>
+          2xl: 1440px (wide)
+        </code>
+      </div>
+      <div class="cheat-item">
+        <h4>📦 Containers (max-width)</h4>
+        <code>
+          narrow:  640px  (blog/forms)<br>
+          normal:  1024px (most pages)<br>
+          wide:    1280px (dashboards)<br>
+          prose:   65ch   (text blocks)<br>
+          full:    100%   (edge-to-edge)
+        </code>
+      </div>
+      <div class="cheat-item">
+        <h4>🖥️ Full Screen (vh/vw)</h4>
+        <code>
+          hero height: min-height: 100svh<br>
+          hero width:  width: 100%<br>
+          sidebar h:   height: 100vh<br>
+          modal:       width: min(90%, 500px)
+        </code>
+      </div>
+      <div class="cheat-item">
+        <h4>🛡️ Always Use These</h4>
+        <code>
+          * { box-sizing: border-box }<br>
+          html { font-size: 100% }<br>
+          img { max-width: 100% }<br>
+          .container { max-width: 1200px }<br>
+          fonts → clamp()<br>
+          spacing → rem
+        </code>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="step">
+    <div class="step-number">RECAP</div>
+    <h2>🧩 Unit Decision Guide — What to Use When</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>What you're sizing</th>
+            <th>Unit to use</th>
+            <th>Example</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Font sizes (headings)</td><td><span class="tag best">clamp()</span></td><td><code>clamp(1.8rem, 5vw, 3.5rem)</code></td></tr>
+          <tr><td>Font sizes (body text)</td><td><span class="tag good">rem</span></td><td><code>1rem</code> or <code>clamp(0.9rem, 2vw, 1.1rem)</code></td></tr>
+          <tr><td>Padding &amp; Margin</td><td><span class="tag good">rem</span></td><td><code>1.5rem</code>, <code>2rem</code></td></tr>
+          <tr><td>Element widths</td><td><span class="tag good">% or rem</span></td><td><code>width: 100%</code>, <code>max-width: 600px</code></td></tr>
+          <tr><td>Container max-width</td><td><span class="tag ok">px</span></td><td><code>max-width: 1200px</code></td></tr>
+          <tr><td>Full-screen sections</td><td><span class="tag good">vh / svh</span></td><td><code>min-height: 100svh</code></td></tr>
+          <tr><td>Borders &amp; shadows</td><td><span class="tag ok">px</span></td><td><code>border: 1px solid</code></td></tr>
+          <tr><td>Border radius</td><td><span class="tag ok">px or rem</span></td><td><code>8px</code> or <code>0.5rem</code></td></tr>
+          <tr><td>Breakpoints</td><td><span class="tag ok">px</span></td><td><code>@media (min-width: 768px)</code></td></tr>
+          <tr><td>Readable line length</td><td><span class="tag good">ch</span></td><td><code>max-width: 65ch</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">
+    Built with ❤️ by <span>Arena.ai</span> · Deep Dive Responsive CSS Guide · Step-by-step for beginners · Practice → Instinct 🚀
+  </div>
+
+</div>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9fb11118097bded3',t:'MTc3ODY2OTA1NA=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
